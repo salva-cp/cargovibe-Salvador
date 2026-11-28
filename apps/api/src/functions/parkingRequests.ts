@@ -14,3 +14,17 @@ app.http('listParkingRequests', {
   authLevel: 'anonymous',
   handler: handlers.list,
 });
+
+app.http('getParkingRequest', {
+  methods: ['GET'],
+  route: 'parking-requests/{id}',
+  authLevel: 'anonymous',
+  handler: handlers.get,
+});
+
+app.http('deleteParkingRequest', {
+  methods: ['DELETE'],
+  route: 'parking-requests/{id}',
+  authLevel: 'anonymous',
+  handler: handlers.remove,
+});

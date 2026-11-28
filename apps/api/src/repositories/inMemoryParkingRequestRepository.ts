@@ -19,4 +19,13 @@ export class InMemoryParkingRequestRepository implements ParkingRequestRepositor
     // Hand out copies, so callers cannot change stored data by accident.
     return [...this.requests.values()].map((request) => ({ ...request }));
   }
+
+  async findById(id: string): Promise<ParkingRequest | undefined> {
+    const request = this.requests.get(id);
+    return request ? { ...request } : undefined;
+  }
+
+  async delete(id: string): Promise<boolean> {
+    return this.requests.delete(id);
+  }
 }

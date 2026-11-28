@@ -10,4 +10,10 @@ import type { ParkingRequest } from '@cargovibe/shared';
  */
 export interface ParkingRequestRepository {
   findAll(): Promise<ParkingRequest[]>;
+
+  /** The request with that id, or `undefined` when there is none. */
+  findById(id: string): Promise<ParkingRequest | undefined>;
+
+  /** Removes the request. Resolves to `false` when there was nothing to remove. */
+  delete(id: string): Promise<boolean>;
 }

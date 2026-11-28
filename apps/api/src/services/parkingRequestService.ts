@@ -1,5 +1,6 @@
 import type { ParkingRequest } from '@cargovibe/shared';
 
+import { NotFoundError } from '../errors';
 import type { ParkingRequestRepository } from '../repositories/parkingRequestRepository';
 
 /**
@@ -13,5 +14,21 @@ export class ParkingRequestService {
   async list(): Promise<ParkingRequest[]> {
     const requests = await this.repository.findAll();
     return requests.sort((a, b) => Date.parse(a.requestedFrom) - Date.parse(b.requestedFrom));
+  }
+
+  /** One request by id. Throws NotFoundError when it does not exist. */
+  async get(id: string): Promise<ParkingRequest> {
+    const request = await this.repository.findById(id);
+    if (!request) throw new NotFoundError(id);
+    return request;
+  }
+
+  /**
+   * Removes a request. Throws NotFoundError when it does not exist.
+   * The case study sets no restriction, so a request can be deleted in any status.
+   */
+  async delete(id: string): Promise<void> {
+    const deleted = await this.repository.delete(id);
+    if (!deleted) throw new NotFoundError(id);
   }
 }
