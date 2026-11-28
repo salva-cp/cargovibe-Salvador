@@ -6,7 +6,7 @@ A small full-stack prototype for managing truck parking requests, built as a cas
 - **Mobile app**: Expo (TypeScript, Expo Router) for iOS, Android and the web.
 - **Shared package**: domain types and rules used by both.
 
-> **Status: work in progress.** The repository skeleton is in place and the app reaches the API end to end. The parking-request features are being built on top of it, and this README grows with each step.
+> **Status: work in progress.** The API is complete and tested. The app so far only checks that it can reach the API; its two screens are the next step, and this README grows with each one.
 
 ## Requirements
 
@@ -32,7 +32,7 @@ Start the API in one terminal:
 npm run dev:api
 ```
 
-It listens on `http://localhost:7071/api`. Open <http://localhost:7071/api/parking-requests> to check it.
+It listens on `http://localhost:7071/api` and starts with six example requests. Open <http://localhost:7071/api/parking-requests> to check it.
 
 Start the app in a second terminal:
 
@@ -57,7 +57,7 @@ EXPO_PUBLIC_API_URL=http://localhost:7071/api
 
 A physical phone is not covered by this setup: the local Functions host only listens on `localhost`, so another device cannot reach it.
 
-## Repository structure
+## Architecture
 
 ```
 apps/
@@ -68,6 +68,71 @@ packages/
 ```
 
 The three packages are npm workspaces. `packages/shared` is compiled to plain JavaScript and imported by the other two as `@cargovibe/shared`, so the API and the app always agree on the data model.
+
+### One rule, one place
+
+The allowed status changes are a single map in [`packages/shared/src/statusTransitions.ts`](packages/shared/src/statusTransitions.ts). The API consults it to accept or refuse a change, and the app uses it to decide which actions to offer. Final statuses are derived from the same map instead of being listed separately, so the two cannot disagree.
+
+### API layers
+
+A request crosses four small layers, each with one job:
+
+| Layer         | Folder                      | Responsibility                                                          |
+| ------------- | --------------------------- | ----------------------------------------------------------------------- |
+| Route table   | `apps/api/src/functions`    | Maps a method and a route to a handler                                  |
+| HTTP handlers | `apps/api/src/http`         | Read the request, validate the body, call the service, build a response |
+| Service       | `apps/api/src/services`     | Business rules. Knows nothing about HTTP or storage                     |
+| Repository    | `apps/api/src/repositories` | Data access behind an interface, with an in-memory implementation       |
+
+`apps/api/src/dependencies.ts` is the only file that names the concrete repository. Replacing the in-memory store with a database means writing another implementation of the interface and changing that file; the service, the handlers and their tests stay as they are.
+
+Errors follow the same idea. The service throws typed errors and knows nothing about status codes; a single wrapper turns them into HTTP responses, and anything unexpected becomes a generic 500 whose details are logged, not returned.
+
+## API
+
+| Method   | Route                           | Purpose                                    | Success          | Errors        |
+| -------- | ------------------------------- | ------------------------------------------ | ---------------- | ------------- |
+| `GET`    | `/parking-requests`             | List all requests, earliest check-in first | 200              |               |
+| `GET`    | `/parking-requests/{id}`        | Get one request                            | 200              | 404           |
+| `POST`   | `/parking-requests`             | Create a request                           | 201 + `Location` | 400           |
+| `PATCH`  | `/parking-requests/{id}/status` | Change the status                          | 200              | 400, 404, 409 |
+| `DELETE` | `/parking-requests/{id}`        | Delete a request                           | 204              | 404           |
+
+Successful responses are `{ "data": ... }` and failed ones are `{ "error": { "code", "message", "details" } }`, with a stable `code` for clients to branch on.
+
+The full reference (fields, validation rules, error codes) is in [apps/api/README.md](apps/api/README.md), and [apps/api/requests.http](apps/api/requests.http) has a ready-to-run example of every request.
+
+## Tests
+
+```bash
+npm test
+```
+
+The tests (Vitest) cover the backend, where the rules live:
+
+- **Status transitions**: every combination of two statuses, 25 in total, against a hand-written list of the four allowed ones.
+- **Validation**: required fields, time formats and time zones, check-out later than check-in, and the two shapes of a status change.
+- **Service**: a request's whole life, each kind of refused change (which must leave the data untouched) and the not-found cases.
+- **HTTP handlers**: status codes and response bodies. Handlers are called directly, without starting the Functions host.
+
+## Assumptions and trade-offs
+
+Decisions the case study left open:
+
+- **Truck types are a closed list** (`solo`, `semi`, `tanker`). The brief gives them as examples; a closed list keeps validation strict and is one line to extend.
+- **Times must carry a time zone** and are stored in UTC. A time without one does not say which instant it means.
+- **Unknown fields are rejected, not ignored.** A client that tries to set `id` or `status` on creation finds out immediately.
+- **A parking spot is assigned on approval only**, and it is mandatory there.
+- **A refused status change answers 409 Conflict**, not 400: the request is well formed, it just conflicts with the current state of the resource. The message says which changes are allowed.
+- **A request can be deleted in any status.** The brief sets no restriction.
+
+Known limitations, and what I would do about them in production:
+
+- **Data lives in memory.** It is lost on restart and would not be shared between Function instances. A database implementation of the repository interface solves both.
+- **No concurrency control.** Two simultaneous status changes on the same request could both pass the check. With a database I would use optimistic concurrency (a version or ETag).
+- **A parking spot can be assigned twice** for overlapping time windows. The brief does not ask for that check.
+- **Cross-field validation comes second.** "Check-out later than check-in" is only reported once every field is individually valid, so a client may need two rounds.
+- **No authentication, pagination or filtering**, all out of scope here.
 
 ## Scripts
 

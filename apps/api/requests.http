@@ -1,0 +1,117 @@
+### Parking requests API: example requests
+#
+# Run them from VS Code with the "REST Client" extension (humao.rest-client):
+# click "Send Request" above any request. Start the API first: npm run dev:api
+#
+# The ids below belong to the example data the API loads when it starts, so
+# every request works on a freshly started API. Data is kept in memory:
+# restart the API to get the original six requests back.
+
+@baseUrl = http://localhost:7071/api
+@pendingId = parking_00000000-0000-4000-8000-000000000001
+@secondPendingId = parking_00000000-0000-4000-8000-000000000002
+@approvedId = parking_00000000-0000-4000-8000-000000000003
+@checkedInId = parking_00000000-0000-4000-8000-000000000004
+@checkedOutId = parking_00000000-0000-4000-8000-000000000005
+@rejectedId = parking_00000000-0000-4000-8000-000000000006
+
+### List all requests -> 200
+GET {{baseUrl}}/parking-requests
+
+### Get one request -> 200
+GET {{baseUrl}}/parking-requests/{{pendingId}}
+
+### Get a request that does not exist -> 404 NOT_FOUND
+GET {{baseUrl}}/parking-requests/parking_missing
+
+### Create a request -> 201 with a Location header
+# @name created
+POST {{baseUrl}}/parking-requests
+Content-Type: application/json
+
+{
+  "driverName": "Ada Lovelace",
+  "licensePlate": "AB 123 CD",
+  "truckType": "semi",
+  "requestedFrom": "2026-12-01T18:00:00+01:00",
+  "requestedUntil": "2026-12-02T06:00:00+01:00",
+  "note": "Arrives late."
+}
+
+### Get the request created above -> 200
+GET {{baseUrl}}/parking-requests/{{created.response.body.$.data.id}}
+
+### Create with a missing field and an unknown truck type -> 400 VALIDATION_ERROR
+POST {{baseUrl}}/parking-requests
+Content-Type: application/json
+
+{
+  "licensePlate": "AB 123 CD",
+  "truckType": "bus",
+  "requestedFrom": "2026-12-01T18:00:00Z",
+  "requestedUntil": "2026-12-02T06:00:00Z"
+}
+
+### Create with the check-out before the check-in -> 400 VALIDATION_ERROR
+POST {{baseUrl}}/parking-requests
+Content-Type: application/json
+
+{
+  "driverName": "Ada Lovelace",
+  "licensePlate": "AB 123 CD",
+  "truckType": "semi",
+  "requestedFrom": "2026-12-02T06:00:00Z",
+  "requestedUntil": "2026-12-01T18:00:00Z"
+}
+
+### Approve a pending request (the parking spot is mandatory) -> 200
+PATCH {{baseUrl}}/parking-requests/{{pendingId}}/status
+Content-Type: application/json
+
+{
+  "status": "approved",
+  "parkingSpotId": "A-12"
+}
+
+### Approve without a parking spot -> 400 VALIDATION_ERROR
+PATCH {{baseUrl}}/parking-requests/{{secondPendingId}}/status
+Content-Type: application/json
+
+{
+  "status": "approved"
+}
+
+### Reject a pending request -> 200
+PATCH {{baseUrl}}/parking-requests/{{secondPendingId}}/status
+Content-Type: application/json
+
+{
+  "status": "rejected"
+}
+
+### Check in an approved request -> 200
+PATCH {{baseUrl}}/parking-requests/{{approvedId}}/status
+Content-Type: application/json
+
+{
+  "status": "checked_in"
+}
+
+### Check out a checked-in request -> 200
+PATCH {{baseUrl}}/parking-requests/{{checkedInId}}/status
+Content-Type: application/json
+
+{
+  "status": "checked_out"
+}
+
+### Change a request that is in a final status -> 409 INVALID_STATUS_TRANSITION
+PATCH {{baseUrl}}/parking-requests/{{checkedOutId}}/status
+Content-Type: application/json
+
+{
+  "status": "checked_in"
+}
+
+### Delete a request -> 204
+DELETE {{baseUrl}}/parking-requests/{{rejectedId}}
