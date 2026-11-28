@@ -6,7 +6,7 @@ A small full-stack prototype for managing truck parking requests, built as a cas
 - **Mobile app**: Expo (TypeScript, Expo Router) for iOS, Android and the web.
 - **Shared package**: domain types and rules used by both.
 
-> **Status: work in progress.** The API is complete and tested. The app so far only checks that it can reach the API; its two screens are the next step, and this README grows with each one.
+> **Status: work in progress.** The API and the app cover the required scope of the case study. A final review pass and the decision on the optional AI assistant are still to come.
 
 ## Requirements
 
@@ -16,7 +16,7 @@ A small full-stack prototype for managing truck parking requests, built as a cas
 
 Azure Functions Core Tools are a development dependency, so `npm install` provides them and no global install is needed. The first install downloads about 620 MB.
 
-Tested on macOS with Node 24, in the browser and in the iOS simulator (iOS 26.2, Expo Go). The npm scripts avoid shell-specific syntax so they should also work on Windows and Linux, but that and the Android emulator have not been verified yet.
+Tested on macOS with Node 24: in the browser at phone and desktop widths, and in the iOS simulator (iPhone 17 Pro, iOS 26.2, Expo Go) in portrait and landscape. The npm scripts avoid shell-specific syntax so they should also work on Windows and Linux, but that and the Android emulator have not been verified.
 
 ## Getting started
 
@@ -88,6 +88,23 @@ A request crosses four small layers, each with one job:
 
 Errors follow the same idea. The service throws typed errors and knows nothing about status codes; a single wrapper turns them into HTTP responses, and anything unexpected becomes a generic 500 whose details are logged, not returned.
 
+### App layers
+
+The app has the same separation, seen from the other side:
+
+| Layer      | Folder                       | Responsibility                                                           |
+| ---------- | ---------------------------- | ------------------------------------------------------------------------ |
+| Screens    | `apps/mobile/src/app`        | One file per route (Expo Router). Decide what to show for each state     |
+| Components | `apps/mobile/src/components` | Reusable pieces that only draw: cards, badges, buttons, dialogs, a toast |
+| State      | `apps/mobile/src/hooks`      | Server data through TanStack Query: loading, failed or cached            |
+| API        | `apps/mobile/src/api`        | The only code that knows URLs. Returns data or throws one typed error    |
+
+Server data lives in the TanStack Query cache and nowhere else, so there is no global store. What belongs to one screen, such as the status filter or which dialog is open, is plain component state.
+
+Status changes are pessimistic: the screen changes only after the API has answered. The detail then shows the request the API returned and the list is fetched again. A 409 or a 404 means the copy on screen is out of date, so everything is fetched again and the screen shows the real status.
+
+Which actions the detail offers comes from `getStatusActions`, a pure function over the shared transition map. It also says what each action needs first: a parking spot for an approval, a confirmation for a change to a final status.
+
 ## API
 
 | Method   | Route                           | Purpose                                    | Success          | Errors        |
@@ -108,12 +125,14 @@ The full reference (fields, validation rules, error codes) is in [apps/api/READM
 npm test
 ```
 
-The tests (Vitest) cover the backend, where the rules live:
+The tests (Vitest) concentrate on the backend, where the rules live:
 
 - **Status transitions**: every combination of two statuses, 25 in total, against a hand-written list of the four allowed ones.
 - **Validation**: required fields, time formats and time zones, check-out later than check-in, and the two shapes of a status change.
 - **Service**: a request's whole life, each kind of refused change (which must leave the data untouched) and the not-found cases.
 - **HTTP handlers**: status codes and response bodies. Handlers are called directly, without starting the Functions host.
+- **App API client**: a response becomes data, and every kind of failure (an API error, no connection, an unexpected answer) becomes one typed error.
+- **App status actions**: which changes each status offers, that none of them is one the API would refuse, and that a change to a final status is never sent without a confirmation.
 
 ## Assumptions and trade-offs
 
@@ -125,6 +144,9 @@ Decisions the case study left open:
 - **A parking spot is assigned on approval only**, and it is mandatory there.
 - **A refused status change answers 409 Conflict**, not 400: the request is well formed, it just conflicts with the current state of the resource. The message says which changes are allowed.
 - **A request can be deleted in any status.** The brief sets no restriction.
+- **The app shows times in the time zone of the device**, on a 24-hour clock. The API always speaks UTC.
+- **After a failed refresh the app shows the error, not the previous list.** Where the status drives decisions, an explicit error is better than data that may be out of date.
+- **Confirmation dialogs are built on `Modal`.** React Native's `Alert` does nothing in a browser, and one implementation behaves the same on the web, iOS and Android.
 
 Known limitations, and what I would do about them in production:
 
@@ -132,7 +154,10 @@ Known limitations, and what I would do about them in production:
 - **No concurrency control.** Two simultaneous status changes on the same request could both pass the check. With a database I would use optimistic concurrency (a version or ETag).
 - **A parking spot can be assigned twice** for overlapping time windows. The brief does not ask for that check.
 - **Cross-field validation comes second.** "Check-out later than check-in" is only reported once every field is individually valid, so a client may need two rounds.
-- **No authentication, pagination or filtering**, all out of scope here.
+- **No authentication or pagination.** The API returns every request and the app filters by status on its side, which only suits a small number of requests.
+- **The app trusts the shape of the API's answers.** Both sides share the types at compile time, but the app does not validate responses at run time.
+- **The app's requests have no timeout.** If the server accepts a connection and never answers, the screen keeps waiting.
+- **On a phone the list does not refresh by itself** when the app returns to the foreground, as it does when a browser tab regains focus. Pulling down and the Refresh button always work.
 
 ## Scripts
 
