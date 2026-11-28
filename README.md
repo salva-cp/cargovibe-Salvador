@@ -10,7 +10,7 @@ The required scope is implemented. The API lists, gets, creates and deletes requ
 
 ## Requirements
 
-- **Node.js 22 (22.12 or later) or 24** (`.nvmrc` pins 24). Node 26 is not supported yet, see [Troubleshooting](#troubleshooting).
+- **Node.js 24** (`.nvmrc` pins it). Any other version is refused at install time, see [Troubleshooting](#troubleshooting).
 - npm, which ships with Node.
 - To run the app natively: Xcode with an iOS simulator, or Android Studio with an emulator. The web version only needs a browser.
 
@@ -172,7 +172,7 @@ Decisions the case study left open:
 I built this project with Claude Code, Anthropic's coding assistant, and it did most of the typing: the code, the tests and this documentation.
 
 - **How the work went.** A written plan split the project into small steps. For each one I gave the go-ahead, the assistant implemented it, ran the checks, and explained what it had done and why before the next step started.
-- **Who decided what.** The assistant proposed most of the design. The scope, the order of the work and the choices it put to me were my decisions: for example, leaving the optional assistant for last, and requiring Node 22 to 24 rather than installing Core Tools separately.
+- **Who decided what.** The assistant proposed most of the design. The scope, the order of the work and the choices it put to me were my decisions: for example, leaving the optional assistant for last, and requiring Node 24 rather than installing Core Tools separately.
 - **How it was checked.** Automated tests and type checking on every step, each example in `requests.http` run against the local API, and the app exercised in the browser and in the iOS simulator. Two problems that only show on iOS were found and fixed that way.
 - **Traceability.** Every commit made with the assistant carries a `Co-Authored-By` trailer.
 
@@ -191,7 +191,7 @@ Run them from the repository root.
 
 ## Troubleshooting
 
-- **`npm install` fails with `EBADENGINE`.** The Node version is not supported; use Node 22 or 24. Node 26 is excluded on purpose: the Core Tools npm installer (4.17.0) silently fails to unpack its binaries there, which leaves the `func` command missing.
+- **`npm install` fails with `EBADENGINE`.** The project requires Node 24, the only version it has been tested with. Node 26 in particular breaks it: the Core Tools npm installer (4.17.0) silently fails to unpack its binaries there, which leaves the `func` command missing.
 - **`azure.functions.webjobs.storage: Unhealthy` in the API log.** This is expected. No storage account is configured, and HTTP-triggered functions do not need one.
 - **Port 7071 or 8081 is already in use.** Expo offers another port by itself. For the API, add `"LocalHttpPort": 7072` under `Host` in `apps/api/local.settings.json`, and point the app at it with `EXPO_PUBLIC_API_URL` as described in [Getting started](#getting-started).
 - **The API restarts whenever a file is saved.** The Functions host keeps serving the old code after a recompile, so the dev script restarts it. Data kept in memory is reset on every restart.
