@@ -1,9 +1,4 @@
-import type {
-  ApiErrorCode,
-  ApiErrorResponse,
-  ApiFieldError,
-  ApiSuccessResponse,
-} from '@cargovibe/shared';
+import type { ApiErrorCode, ApiErrorResponse, ApiSuccessResponse } from '@cargovibe/shared';
 
 import { API_BASE_URL } from './config';
 
@@ -21,7 +16,6 @@ export class ApiError extends Error {
   constructor(
     readonly code: ApiClientErrorCode,
     message: string,
-    readonly details?: ApiFieldError[],
   ) {
     super(message);
     this.name = 'ApiError';
@@ -68,7 +62,7 @@ export async function apiRequest<T>(
     return payload.data;
   }
   if (payload?.error) {
-    throw new ApiError(payload.error.code, payload.error.message, payload.error.details);
+    throw new ApiError(payload.error.code, payload.error.message);
   }
   throw new ApiError(
     'UNEXPECTED_RESPONSE',

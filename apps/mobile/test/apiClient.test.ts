@@ -43,12 +43,15 @@ describe('apiRequest', () => {
     });
   });
 
-  it('turns an API error into an ApiError with the same code, message and details', async () => {
-    const details = [{ field: 'parkingSpotId', message: 'is required' }];
+  it('turns an API error into an ApiError with the same code and message', async () => {
     respondWith(
       400,
       JSON.stringify({
-        error: { code: 'VALIDATION_ERROR', message: 'The request body is not valid', details },
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'The request body is not valid',
+          details: [{ field: 'parkingSpotId', message: 'is required' }],
+        },
       }),
     );
 
@@ -61,7 +64,6 @@ describe('apiRequest', () => {
     await expect(request).rejects.toMatchObject({
       code: 'VALIDATION_ERROR',
       message: 'The request body is not valid',
-      details,
     });
   });
 
