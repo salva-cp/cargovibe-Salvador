@@ -9,5 +9,6 @@ What changes for the people using the project, newest first. Version numbers fol
 - Approving a request requires the parking spot it gets.
 - Invalid data is rejected with a message that names each field that is wrong.
 - The app lists every parking request with its driver, truck, time window and status, and the list can be refreshed.
+- Pressing a request opens its detail: every field, with the status highlighted.
 - While the list loads, when there is nothing to list and when loading fails, the app says so. After a failure it offers to retry.
 - The API starts locally with a single command.

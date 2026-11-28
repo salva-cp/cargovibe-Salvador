@@ -49,4 +49,5 @@ export const fontSize = {
   sm: 13,
   md: 16,
   lg: 18,
+  xl: 24,
 } as const;

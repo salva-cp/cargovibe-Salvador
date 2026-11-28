@@ -43,7 +43,12 @@ export default function ParkingRequestListScreen() {
       // statuses that may be out of date.
       data={isSuccess ? data : []}
       keyExtractor={(request) => request.id}
-      renderItem={({ item }) => <RequestCard request={item} />}
+      renderItem={({ item }) => (
+        <RequestCard
+          request={item}
+          href={{ pathname: '/requests/[id]', params: { id: item.id } }}
+        />
+      )}
       refreshing={isRefreshing}
       onRefresh={() => refetch()}
       ListHeaderComponent={
