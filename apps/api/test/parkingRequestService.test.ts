@@ -47,6 +47,40 @@ describe('ParkingRequestService.get', () => {
   });
 });
 
+describe('ParkingRequestService.create', () => {
+  it('assigns the id and starts the request as pending', async () => {
+    const service = createService();
+
+    const created = await service.create({
+      driverName: 'Ada Lovelace',
+      licensePlate: 'AB 123 CD',
+      truckType: 'tanker',
+      requestedFrom: '2026-12-01T18:00:00.000Z',
+      requestedUntil: '2026-12-02T06:00:00.000Z',
+    });
+
+    expect(created.id).toMatch(/^parking_[0-9a-f-]{36}$/);
+    expect(created.status).toBe('pending');
+    expect(await service.get(created.id)).toEqual(created);
+  });
+
+  it('gives every request its own id', async () => {
+    const service = createService();
+    const input = {
+      driverName: 'Ada Lovelace',
+      licensePlate: 'AB 123 CD',
+      truckType: 'tanker',
+      requestedFrom: '2026-12-01T18:00:00.000Z',
+      requestedUntil: '2026-12-02T06:00:00.000Z',
+    } as const;
+
+    const first = await service.create(input);
+    const second = await service.create(input);
+
+    expect(second.id).not.toBe(first.id);
+  });
+});
+
 describe('ParkingRequestService.delete', () => {
   it('removes only the request with that id', async () => {
     const service = createService([

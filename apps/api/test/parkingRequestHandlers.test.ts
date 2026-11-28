@@ -62,6 +62,106 @@ describe('GET /parking-requests/{id}', () => {
   });
 });
 
+describe('POST /parking-requests', () => {
+  const validBody = {
+    driverName: 'Ada Lovelace',
+    licensePlate: 'AB 123 CD',
+    truckType: 'semi',
+    requestedFrom: '2026-12-01T18:00:00Z',
+    requestedUntil: '2026-12-02T06:00:00Z',
+  };
+
+  it('responds 201 with the new pending request and where to find it', async () => {
+    const handlers = createHandlers();
+
+    const response = await handlers.create(
+      testRequest({ method: 'POST', body: validBody }),
+      testContext(),
+    );
+
+    expect(response).toMatchObject({
+      status: 201,
+      jsonBody: {
+        data: {
+          id: expect.stringMatching(/^parking_[0-9a-f-]{36}$/),
+          driverName: 'Ada Lovelace',
+          status: 'pending',
+        },
+      },
+      headers: {
+        Location: expect.stringMatching(
+          /^http:\/\/localhost\/api\/parking-requests\/parking_[0-9a-f-]{36}$/,
+        ),
+      },
+    });
+  });
+
+  it('stores the request, so it can be listed afterwards', async () => {
+    const handlers = createHandlers();
+
+    await handlers.create(testRequest({ method: 'POST', body: validBody }), testContext());
+    const list = await handlers.list(testRequest({ method: 'GET' }), testContext());
+
+    expect(list).toMatchObject({ jsonBody: { data: [{ driverName: 'Ada Lovelace' }] } });
+  });
+
+  it('responds 400 naming every field that is wrong', async () => {
+    const handlers = createHandlers();
+    const { driverName: _omitted, ...withoutDriver } = validBody;
+
+    const response = await handlers.create(
+      testRequest({ method: 'POST', body: { ...withoutDriver, truckType: 'bus' } }),
+      testContext(),
+    );
+
+    expect(response).toEqual({
+      status: 400,
+      jsonBody: {
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'The request body is not valid',
+          details: [
+            { field: 'driverName', message: 'is required' },
+            { field: 'truckType', message: 'must be one of: solo, semi, tanker' },
+          ],
+        },
+      },
+    });
+  });
+
+  it('responds 400 when the client tries to set fields the server owns', async () => {
+    const handlers = createHandlers();
+
+    const response = await handlers.create(
+      testRequest({ method: 'POST', body: { ...validBody, status: 'approved' } }),
+      testContext(),
+    );
+
+    expect(response).toMatchObject({
+      status: 400,
+      jsonBody: {
+        error: { details: [{ field: 'status', message: 'is not an accepted field' }] },
+      },
+    });
+  });
+
+  it('responds 400 when the body is not valid JSON', async () => {
+    const handlers = createHandlers();
+
+    const response = await handlers.create(
+      testRequest({ method: 'POST', rawBody: '{ "driverName": ' }),
+      testContext(),
+    );
+
+    expect(response).toMatchObject({
+      status: 400,
+      jsonBody: {
+        error: { code: 'VALIDATION_ERROR', message: 'The request body must be valid JSON' },
+      },
+    });
+  });
+});
+
 describe('DELETE /parking-requests/{id}', () => {
   it('responds 204, and the request is gone afterwards', async () => {
     const handlers = createHandlers([aParkingRequest({ id: 'parking_1' })]);
