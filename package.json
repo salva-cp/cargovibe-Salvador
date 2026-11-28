@@ -13,6 +13,8 @@
   "scripts": {
     "dev:api": "npm run dev -w @cargovibe/api",
     "dev:mobile": "npm run dev -w @cargovibe/mobile",
+    "build": "tsc -b apps/api",
+    "typecheck": "npm run build && npm run typecheck -w @cargovibe/mobile",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
