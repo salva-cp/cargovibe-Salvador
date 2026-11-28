@@ -1,4 +1,5 @@
 import {
+  PARKING_SPOT_ID_MAX_LENGTH,
   PARKING_STATUSES,
   TRUCK_TYPES,
   type CreateParkingRequestInput,
@@ -78,7 +79,10 @@ export const updateParkingRequestStatusSchema: z.ZodType<UpdateParkingRequestSta
   z.discriminatedUnion(
     'status',
     [
-      z.strictObject({ status: z.literal('approved'), parkingSpotId: requiredText(20) }),
+      z.strictObject({
+        status: z.literal('approved'),
+        parkingSpotId: requiredText(PARKING_SPOT_ID_MAX_LENGTH),
+      }),
       z.strictObject({ status: z.enum(PARKING_STATUSES).exclude(['approved']) }),
     ],
     {

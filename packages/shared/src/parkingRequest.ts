@@ -1,6 +1,12 @@
 import type { ParkingStatus } from './parkingStatus';
 import type { TruckType } from './truckType';
 
+/**
+ * Longest parking spot id the API accepts. It lives here because the app
+ * limits its input field to the same length.
+ */
+export const PARKING_SPOT_ID_MAX_LENGTH = 20;
+
 /** A truck driver's request for a parking spot during a time window. */
 export interface ParkingRequest {
   /** Unique identifier assigned by the server, for example `parking_<uuid>`. */
