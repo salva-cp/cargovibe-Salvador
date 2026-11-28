@@ -6,6 +6,7 @@ import { Card } from '@/components/Card';
 import { DetailRow } from '@/components/DetailRow';
 import { Screen } from '@/components/Screen';
 import { ScreenMessage } from '@/components/ScreenMessage';
+import { StatusActions } from '@/components/StatusActions';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatDateTime, TRUCK_TYPE_LABELS } from '@/format';
 import { useParkingRequest } from '@/hooks/useParkingRequest';
@@ -57,6 +58,7 @@ export default function ParkingRequestDetailScreen() {
       <Card>
         <Text style={styles.sectionLabel}>Status</Text>
         <StatusBadge status={request.status} size="large" />
+        <StatusActions request={request} />
       </Card>
 
       <Card>

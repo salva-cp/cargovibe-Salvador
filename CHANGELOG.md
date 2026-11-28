@@ -10,5 +10,8 @@ What changes for the people using the project, newest first. Version numbers fol
 - Invalid data is rejected with a message that names each field that is wrong.
 - The app lists every parking request with its driver, truck, time window and status, and the list can be refreshed.
 - Pressing a request opens its detail: every field, with the status highlighted.
+- From the detail, a request can be approved (the app asks for the parking spot), rejected, checked in and checked out. Only the changes its current status allows are offered.
+- Rejecting and checking out ask for confirmation first, because they cannot be undone.
+- Every change is followed by a message saying whether it worked. If someone else changed the request in the meantime, the screen updates to its real status.
 - While the list loads, when there is nothing to list and when loading fails, the app says so. After a failure it offers to retry.
 - The API starts locally with a single command.

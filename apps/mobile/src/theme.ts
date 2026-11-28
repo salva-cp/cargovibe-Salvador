@@ -15,7 +15,10 @@ export const colors = {
   textMuted: '#475569',
   primary: '#1d4ed8',
   danger: '#b91c1c',
-  /** Text on top of `primary` and `danger`. */
+  success: '#166534',
+  /** Dims the screen behind a dialog. */
+  backdrop: 'rgba(15, 23, 42, 0.5)',
+  /** Text on top of `primary`, `danger` and `success`. */
   onColor: '#ffffff',
 } as const;
 

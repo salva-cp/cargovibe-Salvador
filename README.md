@@ -6,7 +6,7 @@ A small full-stack prototype for managing truck parking requests, built as a cas
 - **Mobile app**: Expo (TypeScript, Expo Router) for iOS, Android and the web.
 - **Shared package**: domain types and rules used by both.
 
-> **Status: work in progress.** The API is complete and tested. The app shows the request list and the detail of each request; the status actions are next, and this README grows with each step.
+> **Status: work in progress.** The API is complete and tested, and the app covers the whole flow: list, detail and status changes. A responsive layout pass and a status filter are next, and this README grows with each step.
 
 ## Requirements
 
@@ -115,6 +115,7 @@ The tests (Vitest) concentrate on the backend, where the rules live:
 - **Service**: a request's whole life, each kind of refused change (which must leave the data untouched) and the not-found cases.
 - **HTTP handlers**: status codes and response bodies. Handlers are called directly, without starting the Functions host.
 - **App API client**: a response becomes data, and every kind of failure (an API error, no connection, an unexpected answer) becomes one typed error.
+- **App status actions**: which changes each status offers, that none of them is one the API would refuse, and that a change to a final status is never sent without a confirmation.
 
 ## Assumptions and trade-offs
 
