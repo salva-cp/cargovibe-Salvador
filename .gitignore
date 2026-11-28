@@ -9,10 +9,13 @@ coverage/
 # Azure Functions (local settings may hold secrets; see local.settings.example.json)
 local.settings.json
 
-# Expo
+# Expo (generated caches, types and native projects)
 .expo/
 web-build/
 expo-env.d.ts
+.metro-health-check*
+apps/mobile/ios/
+apps/mobile/android/
 
 # Environment files
 .env

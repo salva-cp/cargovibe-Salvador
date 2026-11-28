@@ -12,6 +12,7 @@
   },
   "scripts": {
     "dev:api": "npm run dev -w @cargovibe/api",
+    "dev:mobile": "npm run dev -w @cargovibe/mobile",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },

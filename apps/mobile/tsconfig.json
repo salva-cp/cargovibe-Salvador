@@ -1,0 +1,14 @@
+{
+  // React Native needs its own module and JSX settings, so the app extends
+  // Expo's base config instead of the repository's tsconfig.base.json.
+  "extends": "expo/tsconfig.base",
+  "compilerOptions": {
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    // "@/api/config" instead of "../../api/config".
+    "paths": {
+      "@/*": ["./src/*"]
+    }
+  },
+  "include": ["**/*.ts", "**/*.tsx", ".expo/types/**/*.ts", "expo-env.d.ts"]
+}
