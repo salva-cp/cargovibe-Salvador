@@ -25,6 +25,10 @@ export class InMemoryParkingRequestRepository implements ParkingRequestRepositor
     return request ? { ...request } : undefined;
   }
 
+  async save(request: ParkingRequest): Promise<void> {
+    this.requests.set(request.id, { ...request });
+  }
+
   async delete(id: string): Promise<boolean> {
     return this.requests.delete(id);
   }

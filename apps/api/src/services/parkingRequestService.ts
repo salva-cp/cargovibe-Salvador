@@ -1,4 +1,6 @@
-import type { ParkingRequest } from '@cargovibe/shared';
+import { randomUUID } from 'node:crypto';
+
+import type { CreateParkingRequestInput, ParkingRequest } from '@cargovibe/shared';
 
 import { NotFoundError } from '../errors';
 import type { ParkingRequestRepository } from '../repositories/parkingRequestRepository';
@@ -20,6 +22,25 @@ export class ParkingRequestService {
   async get(id: string): Promise<ParkingRequest> {
     const request = await this.repository.findById(id);
     if (!request) throw new NotFoundError(id);
+    return request;
+  }
+
+  /**
+   * Creates a request from data that has already been validated.
+   * The server, never the client, decides the id and the initial status.
+   */
+  async create(input: CreateParkingRequestInput): Promise<ParkingRequest> {
+    const request: ParkingRequest = {
+      id: `parking_${randomUUID()}`,
+      driverName: input.driverName,
+      licensePlate: input.licensePlate,
+      truckType: input.truckType,
+      requestedFrom: input.requestedFrom,
+      requestedUntil: input.requestedUntil,
+      status: 'pending',
+      note: input.note,
+    };
+    await this.repository.save(request);
     return request;
   }
 

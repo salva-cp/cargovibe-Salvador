@@ -17,7 +17,7 @@ export function withErrorHandling(handler: HttpHandler): HttpHandler {
       return await handler(request, context);
     } catch (error) {
       if (error instanceof AppError) {
-        return errorResponse(error.code, error.message);
+        return errorResponse(error.code, error.message, error.details);
       }
 
       context.error('Unhandled error while processing the request', error);

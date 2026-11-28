@@ -14,6 +14,9 @@ export interface ParkingRequestRepository {
   /** The request with that id, or `undefined` when there is none. */
   findById(id: string): Promise<ParkingRequest | undefined>;
 
+  /** Stores the request, replacing the one with the same id if there is one. */
+  save(request: ParkingRequest): Promise<void>;
+
   /** Removes the request. Resolves to `false` when there was nothing to remove. */
   delete(id: string): Promise<boolean>;
 }

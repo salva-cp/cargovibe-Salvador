@@ -12,6 +12,12 @@ export function ok<T>(data: T): HttpResponseInit {
   return { status: 200, jsonBody: body };
 }
 
+/** 201 Created, with the new resource and a Location header pointing to it. */
+export function created<T>(data: T, location: string): HttpResponseInit {
+  const body: ApiSuccessResponse<T> = { data };
+  return { status: 201, headers: { Location: location }, jsonBody: body };
+}
+
 /** 204 No Content: the operation worked and there is nothing to send back. */
 export function noContent(): HttpResponseInit {
   return { status: 204 };

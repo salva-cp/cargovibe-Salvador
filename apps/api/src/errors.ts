@@ -1,4 +1,4 @@
-import type { ApiErrorCode } from '@cargovibe/shared';
+import type { ApiErrorCode, ApiFieldError } from '@cargovibe/shared';
 
 /**
  * An error the API knows how to explain to the client. The service throws
@@ -11,7 +11,11 @@ export abstract class AppError extends Error {
   /** Stable code sent to the client. */
   abstract readonly code: ApiErrorCode;
 
-  constructor(message: string) {
+  constructor(
+    message: string,
+    /** Field-by-field problems, when the error is about the request's content. */
+    readonly details?: ApiFieldError[],
+  ) {
     super(message);
     this.name = new.target.name;
   }
@@ -23,4 +27,8 @@ export class NotFoundError extends AppError {
   constructor(id: string) {
     super(`Parking request '${id}' was not found`);
   }
+}
+
+export class ValidationError extends AppError {
+  readonly code = 'VALIDATION_ERROR';
 }

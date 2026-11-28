@@ -15,6 +15,13 @@ app.http('listParkingRequests', {
   handler: handlers.list,
 });
 
+app.http('createParkingRequest', {
+  methods: ['POST'],
+  route: 'parking-requests',
+  authLevel: 'anonymous',
+  handler: handlers.create,
+});
+
 app.http('getParkingRequest', {
   methods: ['GET'],
   route: 'parking-requests/{id}',
