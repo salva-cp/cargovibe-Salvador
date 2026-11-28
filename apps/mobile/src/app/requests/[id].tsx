@@ -1,5 +1,5 @@
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { StyleSheet, Text } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { ApiError } from '@/api/client';
 import { Card } from '@/components/Card';
@@ -9,13 +9,15 @@ import { ScreenMessage } from '@/components/ScreenMessage';
 import { StatusActions } from '@/components/StatusActions';
 import { StatusBadge } from '@/components/StatusBadge';
 import { formatDateTime, TRUCK_TYPE_LABELS } from '@/format';
+import { useIsWideScreen } from '@/hooks/useIsWideScreen';
 import { useParkingRequest } from '@/hooks/useParkingRequest';
-import { colors, fontSize } from '@/theme';
+import { colors, fontSize, spacing } from '@/theme';
 
 export default function ParkingRequestDetailScreen() {
   // The file is named [id].tsx, so the last part of the address is the id.
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
+  const isWide = useIsWideScreen();
   const { data: request, error, isPending, isError, isFetching, refetch } = useParkingRequest(id);
 
   // Nothing to show yet: the first load, or a new attempt after a failure.
@@ -55,25 +57,44 @@ export default function ParkingRequestDetailScreen() {
     <Screen>
       <Text style={styles.driver}>{request.driverName}</Text>
 
-      <Card>
-        <Text style={styles.sectionLabel}>Status</Text>
-        <StatusBadge status={request.status} size="large" />
-        <StatusActions request={request} />
-      </Card>
+      {/* Stacked on a phone; side by side when the window is wide enough. */}
+      <View style={isWide ? styles.columns : styles.stack}>
+        <View style={isWide && styles.column}>
+          <Card>
+            <Text style={styles.sectionLabel}>Status</Text>
+            <StatusBadge status={request.status} size="large" />
+            <StatusActions request={request} />
+          </Card>
+        </View>
 
-      <Card>
-        <DetailRow label="License plate" value={request.licensePlate} />
-        <DetailRow label="Truck type" value={TRUCK_TYPE_LABELS[request.truckType]} />
-        <DetailRow label="Requested from" value={formatDateTime(request.requestedFrom)} />
-        <DetailRow label="Requested until" value={formatDateTime(request.requestedUntil)} />
-        <DetailRow label="Parking spot" value={request.parkingSpotId ?? 'Not assigned'} />
-        <DetailRow label="Request ID" value={request.id} />
-      </Card>
+        <View style={isWide && styles.column}>
+          <Card>
+            <DetailRow label="License plate" value={request.licensePlate} />
+            <DetailRow label="Truck type" value={TRUCK_TYPE_LABELS[request.truckType]} />
+            <DetailRow label="Requested from" value={formatDateTime(request.requestedFrom)} />
+            <DetailRow label="Requested until" value={formatDateTime(request.requestedUntil)} />
+            <DetailRow label="Parking spot" value={request.parkingSpotId ?? 'Not assigned'} />
+            <DetailRow label="Request ID" value={request.id} />
+          </Card>
+        </View>
+      </View>
     </Screen>
   );
 }
 
 const styles = StyleSheet.create({
+  stack: {
+    gap: spacing.md,
+  },
+  columns: {
+    flexDirection: 'row',
+    // Each card keeps its own height instead of stretching to the taller one.
+    alignItems: 'flex-start',
+    gap: spacing.md,
+  },
+  column: {
+    flex: 1,
+  },
   driver: {
     fontSize: fontSize.xl,
     fontWeight: '700',

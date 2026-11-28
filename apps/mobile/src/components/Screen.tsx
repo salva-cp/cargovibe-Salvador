@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ScrollView, StyleSheet } from 'react-native';
 
-import { colors, spacing } from '@/theme';
+import { colors, layout, spacing } from '@/theme';
 
 interface ScreenProps {
   children: ReactNode;
@@ -32,6 +32,10 @@ export const screenStyles = StyleSheet.create({
     backgroundColor: colors.background,
   },
   content: {
+    // Full width on a phone; capped and centred on a wide screen.
+    width: '100%',
+    maxWidth: layout.maxContentWidth,
+    alignSelf: 'center',
     padding: spacing.lg,
     gap: spacing.md,
   },

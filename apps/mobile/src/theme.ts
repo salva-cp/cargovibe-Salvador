@@ -43,6 +43,13 @@ export const spacing = {
   xxl: 40,
 } as const;
 
+export const layout = {
+  /** Content never grows wider than this; on a large screen it is centred. */
+  maxContentWidth: 960,
+  /** Window width from which screens arrange their content in two columns. */
+  twoColumnMinWidth: 720,
+} as const;
+
 export const radius = {
   md: 10,
   pill: 999,
