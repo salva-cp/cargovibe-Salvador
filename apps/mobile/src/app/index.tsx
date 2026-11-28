@@ -4,7 +4,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '@/components/Button';
 import { RequestCard } from '@/components/RequestCard';
-import { screenStyles } from '@/components/Screen';
+import { ScreenFrame, screenStyles } from '@/components/Screen';
 import { ScreenMessage } from '@/components/ScreenMessage';
 import { StatusFilter, type StatusFilterValue } from '@/components/StatusFilter';
 import { STATUS_LABELS } from '@/format';
@@ -17,6 +17,11 @@ export default function ParkingRequestListScreen() {
   // The filter is a choice made on this screen, not data from the server, so
   // it is plain component state. The API always returns every request.
   const [statusFilter, setStatusFilter] = useState<StatusFilterValue>('all');
+  // True only while a refresh started by pulling the list down is running.
+  // The pull-down spinner is not tied to every refresh: the app also refreshes
+  // the list by itself after a status change, while the list is hidden behind
+  // the detail screen, and on iOS a spinner started there stays stuck.
+  const [isPullRefreshing, setIsPullRefreshing] = useState(false);
   const columns = useIsWideScreen() ? 2 : 1;
 
   // Nothing to show yet: the first load, or a new attempt after a failure.
@@ -38,6 +43,15 @@ export default function ParkingRequestListScreen() {
     columns === 2 && visibleRequests.length % 2 === 1
       ? [...visibleRequests, null]
       : visibleRequests;
+
+  async function handlePullToRefresh() {
+    setIsPullRefreshing(true);
+    try {
+      await refetch();
+    } finally {
+      setIsPullRefreshing(false);
+    }
+  }
 
   function renderEmptyState() {
     if (isLoading) {
@@ -64,56 +78,59 @@ export default function ParkingRequestListScreen() {
   }
 
   return (
-    // A FlatList only renders the rows that are on screen. The loading, error
-    // and empty messages are its "empty" content, so pulling down to refresh
-    // works in every state.
-    <FlatList
-      // A FlatList cannot change its number of columns once it exists. A
-      // different key makes React build a new one when the window crosses
-      // the two-column width.
-      key={columns}
-      numColumns={columns}
-      columnWrapperStyle={columns > 1 ? styles.row : undefined}
-      contentInsetAdjustmentBehavior="automatic"
-      style={screenStyles.screen}
-      contentContainerStyle={screenStyles.content}
-      data={cells}
-      keyExtractor={(request) => request?.id ?? 'empty-cell'}
-      renderItem={({ item }) => (
-        <View style={columns > 1 ? styles.cell : undefined}>
-          {item && (
-            <RequestCard
-              request={item}
-              href={{ pathname: '/requests/[id]', params: { id: item.id } }}
-            />
-          )}
-        </View>
-      )}
-      refreshing={isRefreshing}
-      onRefresh={() => refetch()}
-      ListHeaderComponent={
-        isSuccess ? (
-          <View style={styles.header}>
-            <View style={styles.summary}>
-              <Text style={styles.count}>
-                {statusFilter === 'all'
-                  ? `${requests.length} ${requests.length === 1 ? 'request' : 'requests'}`
-                  : `${visibleRequests.length} of ${requests.length} requests`}
-              </Text>
-              {/* Pull-to-refresh does not exist in a desktop browser. */}
-              <Button
-                label="Refresh"
-                variant="secondary"
-                onPress={() => refetch()}
-                loading={isRefreshing}
+    <ScreenFrame>
+      {/*
+        A FlatList only renders the rows that are on screen. The loading, error
+        and empty messages are its "empty" content, so pulling down to refresh
+        works in every state.
+      */}
+      <FlatList
+        // A FlatList cannot change its number of columns once it exists. A
+        // different key makes React build a new one when the window crosses
+        // the two-column width.
+        key={columns}
+        numColumns={columns}
+        columnWrapperStyle={columns > 1 ? styles.row : undefined}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerStyle={screenStyles.content}
+        data={cells}
+        keyExtractor={(request) => request?.id ?? 'empty-cell'}
+        renderItem={({ item }) => (
+          <View style={columns > 1 ? styles.cell : undefined}>
+            {item && (
+              <RequestCard
+                request={item}
+                href={{ pathname: '/requests/[id]', params: { id: item.id } }}
               />
-            </View>
-            <StatusFilter value={statusFilter} onChange={setStatusFilter} />
+            )}
           </View>
-        ) : undefined
-      }
-      ListEmptyComponent={renderEmptyState()}
-    />
+        )}
+        refreshing={isPullRefreshing}
+        onRefresh={handlePullToRefresh}
+        ListHeaderComponent={
+          isSuccess ? (
+            <View style={styles.header}>
+              <View style={styles.summary}>
+                <Text style={styles.count}>
+                  {statusFilter === 'all'
+                    ? `${requests.length} ${requests.length === 1 ? 'request' : 'requests'}`
+                    : `${visibleRequests.length} of ${requests.length} requests`}
+                </Text>
+                {/* Pull-to-refresh does not exist in a desktop browser. */}
+                <Button
+                  label="Refresh"
+                  variant="secondary"
+                  onPress={() => refetch()}
+                  loading={isRefreshing}
+                />
+              </View>
+              <StatusFilter value={statusFilter} onChange={setStatusFilter} />
+            </View>
+          ) : undefined
+        }
+        ListEmptyComponent={renderEmptyState()}
+      />
+    </ScreenFrame>
   );
 }
 
