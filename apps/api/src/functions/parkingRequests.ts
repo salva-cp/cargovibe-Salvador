@@ -1,18 +1,16 @@
-import { app, type HttpResponseInit } from '@azure/functions';
-import { PARKING_STATUSES } from '@cargovibe/shared';
+import { app } from '@azure/functions';
 
-// Placeholder: proves that the Functions host starts locally and that the
-// shared package resolves at runtime. The real implementation (and the
-// removal of `meta`) comes with the service and repository layers.
+import { parkingRequestService } from '../dependencies';
+import { createParkingRequestHandlers } from '../http/parkingRequestHandlers';
+
+// Route table: this file only tells Azure Functions which handler answers
+// which method and route. Authentication is out of scope for the case study,
+// so every function is anonymous.
+const handlers = createParkingRequestHandlers(parkingRequestService);
+
 app.http('listParkingRequests', {
   methods: ['GET'],
   route: 'parking-requests',
-  // Authentication is out of scope for this case study.
   authLevel: 'anonymous',
-  handler: async (): Promise<HttpResponseInit> => {
-    return {
-      status: 200,
-      jsonBody: { data: [], meta: { supportedStatuses: PARKING_STATUSES } },
-    };
-  },
+  handler: handlers.list,
 });
