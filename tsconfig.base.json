@@ -14,7 +14,9 @@
     "noUncheckedIndexedAccess": true,
 
     // Output: type declarations for consumers and source maps for debugging.
+    // declarationMap makes "Go to definition" open the .ts source, not the .d.ts.
     "declaration": true,
+    "declarationMap": true,
     "sourceMap": true,
 
     // Do not type-check the .d.ts files of dependencies (faster builds).

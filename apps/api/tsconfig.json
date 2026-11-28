@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src",
+    "outDir": "dist",
+    // Node.js built-in types (process, crypto, ...).
+    "types": ["node"],
+    // Keep the incremental build cache inside dist/ (see packages/shared).
+    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo"
+  },
+  "include": ["src"],
+  // The API depends on the shared package: `tsc -b` builds it first.
+  "references": [{ "path": "../../packages/shared" }]
+}

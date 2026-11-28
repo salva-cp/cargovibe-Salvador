@@ -23,5 +23,6 @@ expo-env.d.ts
 .DS_Store
 *.log
 
-# Local working notes (not part of the submission)
+# Local working notes and AI-assistant tooling (not part of the submission)
 notes/
+.claude/

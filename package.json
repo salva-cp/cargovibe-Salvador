@@ -8,14 +8,18 @@
     "packages/*"
   ],
   "engines": {
-    "node": ">=22"
+    "node": ">=22 <26"
   },
   "scripts": {
+    "dev:api": "npm run dev -w @cargovibe/api",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
     "prettier": "^3.10.1",
     "typescript": "~6.0.3"
+  },
+  "allowScripts": {
+    "azure-functions-core-tools@4.17.0": true
   }
 }
