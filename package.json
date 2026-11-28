@@ -1,0 +1,21 @@
+{
+  "name": "cargovibe-salvador",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Truck parking requests: Azure Functions API and Expo mobile app (cargovibe case study)",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "format": "prettier --write .",
+    "format:check": "prettier --check ."
+  },
+  "devDependencies": {
+    "prettier": "^3.10.1",
+    "typescript": "~6.0.3"
+  }
+}
