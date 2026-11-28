@@ -8,19 +8,21 @@
     "packages/*"
   ],
   "engines": {
-    "node": ">=22 <26"
+    "node": ">=22.12 <26"
   },
   "scripts": {
     "dev:api": "npm run dev -w @cargovibe/api",
     "dev:mobile": "npm run dev -w @cargovibe/mobile",
     "build": "tsc -b apps/api",
-    "typecheck": "npm run build && npm run typecheck -w @cargovibe/mobile",
+    "typecheck": "npm run build && npm run typecheck --workspaces --if-present",
+    "test": "npm run build && vitest run",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
   "devDependencies": {
     "prettier": "^3.10.1",
-    "typescript": "~6.0.3"
+    "typescript": "~6.0.3",
+    "vitest": "^5.1.2"
   },
   "allowScripts": {
     "azure-functions-core-tools@4.17.0": true

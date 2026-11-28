@@ -1,0 +1,9 @@
+{
+  // Type-checks the tests (and the source they import) without writing files.
+  // Tests live outside src/ so they never end up in the compiled package.
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "noEmit": true
+  },
+  "include": ["."]
+}

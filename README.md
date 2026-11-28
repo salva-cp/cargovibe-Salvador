@@ -10,7 +10,7 @@ A small full-stack prototype for managing truck parking requests, built as a cas
 
 ## Requirements
 
-- **Node.js 22 or 24** (`.nvmrc` pins 24). Node 26 is not supported yet, see [Troubleshooting](#troubleshooting).
+- **Node.js 22 (22.12 or later) or 24** (`.nvmrc` pins 24). Node 26 is not supported yet, see [Troubleshooting](#troubleshooting).
 - npm, which ships with Node.
 - To run the app natively: Xcode with an iOS simulator, or Android Studio with an emulator. The web version only needs a browser.
 
@@ -78,7 +78,8 @@ Run them from the repository root.
 | `npm run dev:api`    | Builds the shared package and the API, then starts the Functions host |
 | `npm run dev:mobile` | Builds the shared package and starts the Expo dev server              |
 | `npm run build`      | Compiles the shared package and the API                               |
-| `npm run typecheck`  | Type-checks the three packages                                        |
+| `npm test`           | Runs the automated tests (Vitest)                                     |
+| `npm run typecheck`  | Type-checks the three packages and the tests                          |
 | `npm run format`     | Formats the code with Prettier (`npm run format:check` only reports)  |
 
 ## Troubleshooting
