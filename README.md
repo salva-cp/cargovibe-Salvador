@@ -40,7 +40,7 @@ Start the app in a second terminal:
 npm run dev:mobile
 ```
 
-Then press `w` to open it in the browser, `i` for the iOS simulator or `a` for the Android emulator.
+Then press `w` to open it in the browser, `i` for the iOS simulator or `a` for the Android emulator. Options after `--` go to Expo, for example `npm run dev:mobile -- --ios`.
 
 The app looks for the API at `http://localhost:7071/api` (in the Android emulator, `http://10.0.2.2:7071/api`). To use another address, create `apps/mobile/.env.local` with the line below and restart the app:
 
@@ -193,4 +193,5 @@ Run them from the repository root.
 
 - **`npm install` fails with `EBADENGINE`.** The Node version is not supported; use Node 22 or 24. Node 26 is excluded on purpose: the Core Tools npm installer (4.17.0) silently fails to unpack its binaries there, which leaves the `func` command missing.
 - **`azure.functions.webjobs.storage: Unhealthy` in the API log.** This is expected. No storage account is configured, and HTTP-triggered functions do not need one.
+- **Port 7071 or 8081 is already in use.** Expo offers another port by itself. For the API, add `"LocalHttpPort": 7072` under `Host` in `apps/api/local.settings.json`, and point the app at it with `EXPO_PUBLIC_API_URL` as described in [Getting started](#getting-started).
 - **The API restarts whenever a file is saved.** The Functions host keeps serving the old code after a recompile, so the dev script restarts it. Data kept in memory is reset on every restart.
