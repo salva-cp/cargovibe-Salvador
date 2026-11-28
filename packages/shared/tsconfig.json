@@ -1,0 +1,14 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Source lives in src/, compiled JavaScript and type declarations go to dist/.
+    "rootDir": "src",
+    "outDir": "dist",
+    // Lets other projects list this one under "references" (see apps/api).
+    "composite": true,
+    // Keep the incremental build cache inside dist/, so deleting dist/ always
+    // triggers a full rebuild (by default it would sit next to this file).
+    "tsBuildInfoFile": "dist/tsconfig.tsbuildinfo"
+  },
+  "include": ["src"]
+}

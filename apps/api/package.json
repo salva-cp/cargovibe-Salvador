@@ -1,0 +1,21 @@
+{
+  "name": "@cargovibe/api",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Azure Functions HTTP API for truck parking requests",
+  "main": "dist/functions/*.js",
+  "scripts": {
+    "build": "tsc -b",
+    "predev": "node scripts/ensure-local-settings.mjs",
+    "dev": "tsc-watch -b --noClear --onSuccess \"func start\""
+  },
+  "dependencies": {
+    "@azure/functions": "^4.17.1",
+    "@cargovibe/shared": "*"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "azure-functions-core-tools": "^4.17.0",
+    "tsc-watch": "^7.2.1"
+  }
+}

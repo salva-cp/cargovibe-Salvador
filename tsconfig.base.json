@@ -1,0 +1,25 @@
+{
+  // Compiler options shared by the Node-side packages (packages/shared, apps/api).
+  // The Expo app extends Expo's own base config instead, because React Native
+  // needs different module and JSX settings.
+  "compilerOptions": {
+    // Language level and module system: what Node 22+ runs natively.
+    // "lib" keeps browser-only types (window, document) out of this code.
+    "target": "ES2022",
+    "lib": ["ES2022"],
+    "module": "NodeNext",
+
+    // Type safety: strict mode, plus "array[i] may be undefined".
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+
+    // Output: type declarations for consumers and source maps for debugging.
+    // declarationMap makes "Go to definition" open the .ts source, not the .d.ts.
+    "declaration": true,
+    "declarationMap": true,
+    "sourceMap": true,
+
+    // Do not type-check the .d.ts files of dependencies (faster builds).
+    "skipLibCheck": true
+  }
+}
