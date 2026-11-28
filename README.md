@@ -6,7 +6,7 @@ A small full-stack prototype for managing truck parking requests, built as a cas
 - **Mobile app**: Expo (TypeScript, Expo Router) for iOS, Android and the web.
 - **Shared package**: domain types and rules used by both.
 
-> **Status: work in progress.** The API and the app cover the required scope of the case study. A final review pass and the decision on the optional AI assistant are still to come.
+The required scope is implemented. The API lists, gets, creates and deletes requests and changes their status, with validation and the status life cycle enforced. The app has a request list (refresh, status filter) and a detail screen whose status actions ask for confirmation and report their result. The optional AI assistant is not built; see [Not done, and how I would continue](#not-done-and-how-i-would-continue).
 
 ## Requirements
 
@@ -42,14 +42,7 @@ npm run dev:mobile
 
 Then press `w` to open it in the browser, `i` for the iOS simulator or `a` for the Android emulator.
 
-### API address used by the app
-
-| Where the app runs     | Default API address         |
-| ---------------------- | --------------------------- |
-| Browser, iOS simulator | `http://localhost:7071/api` |
-| Android emulator       | `http://10.0.2.2:7071/api`  |
-
-To point the app at another address, create `apps/mobile/.env.local` with the line below and restart the app:
+The app looks for the API at `http://localhost:7071/api` (in the Android emulator, `http://10.0.2.2:7071/api`). To use another address, create `apps/mobile/.env.local` with the line below and restart the app:
 
 ```
 EXPO_PUBLIC_API_URL=http://localhost:7071/api
@@ -131,33 +124,57 @@ The tests (Vitest) concentrate on the backend, where the rules live:
 - **Validation**: required fields, time formats and time zones, check-out later than check-in, and the two shapes of a status change.
 - **Service**: a request's whole life, each kind of refused change (which must leave the data untouched) and the not-found cases.
 - **HTTP handlers**: status codes and response bodies. Handlers are called directly, without starting the Functions host.
-- **App API client**: a response becomes data, and every kind of failure (an API error, no connection, an unexpected answer) becomes one typed error.
-- **App status actions**: which changes each status offers, that none of them is one the API would refuse, and that a change to a final status is never sent without a confirmation.
+
+In the app, the two pieces of logic that do not need a screen are tested:
+
+- **API client**: a response becomes data, and every kind of failure (an API error, no connection, an unexpected answer) becomes one typed error.
+- **Status actions**: which changes each status offers, that none of them is one the API would refuse, and that a change to a final status is never sent without a confirmation.
 
 ## Assumptions and trade-offs
 
 Decisions the case study left open:
 
 - **Truck types are a closed list** (`solo`, `semi`, `tanker`). The brief gives them as examples; a closed list keeps validation strict and is one line to extend.
-- **Times must carry a time zone** and are stored in UTC. A time without one does not say which instant it means.
+- **Times must carry a time zone** and are stored in UTC. A time without one does not say which instant it means. The app shows them in the time zone of the device, on a 24-hour clock.
 - **Unknown fields are rejected, not ignored.** A client that tries to set `id` or `status` on creation finds out immediately.
 - **A parking spot is assigned on approval only**, and it is mandatory there.
 - **A refused status change answers 409 Conflict**, not 400: the request is well formed, it just conflicts with the current state of the resource. The message says which changes are allowed.
 - **A request can be deleted in any status.** The brief sets no restriction.
-- **The app shows times in the time zone of the device**, on a 24-hour clock. The API always speaks UTC.
 - **After a failed refresh the app shows the error, not the previous list.** Where the status drives decisions, an explicit error is better than data that may be out of date.
 - **Confirmation dialogs are built on `Modal`.** React Native's `Alert` does nothing in a browser, and one implementation behaves the same on the web, iOS and Android.
+- **Few dependencies in the app.** It starts from an empty Expo project instead of the default template: what Expo Router needs, plus TanStack Query. Styling is plain `StyleSheet` with a small set of design tokens.
 
-Known limitations, and what I would do about them in production:
+## Limitations, and what I would do in production
 
 - **Data lives in memory.** It is lost on restart and would not be shared between Function instances. A database implementation of the repository interface solves both.
 - **No concurrency control.** Two simultaneous status changes on the same request could both pass the check. With a database I would use optimistic concurrency (a version or ETag).
 - **A parking spot can be assigned twice** for overlapping time windows. The brief does not ask for that check.
-- **Cross-field validation comes second.** "Check-out later than check-in" is only reported once every field is individually valid, so a client may need two rounds.
 - **No authentication or pagination.** The API returns every request and the app filters by status on its side, which only suits a small number of requests.
+- **Cross-field validation comes second.** "Check-out later than check-in" is only reported once every field is individually valid, so a client may need two rounds.
 - **The app trusts the shape of the API's answers.** Both sides share the types at compile time, but the app does not validate responses at run time.
 - **The app's requests have no timeout.** If the server accepts a connection and never answers, the screen keeps waiting.
 - **On a phone the list does not refresh by itself** when the app returns to the foreground, as it does when a browser tab regains focus. Pulling down and the Refresh button always work.
+- **CORS is open (`*`) in the local settings only.** In Azure it would be restricted on the Function App.
+
+## Not done, and how I would continue
+
+**What I prioritised.** First a thin slice that ran end to end (monorepo, one API route, the app reading it), to remove the technical risks early. Then the domain rule in one shared place with the backend tests around it, then the two screens with honest loading, empty and error states, and documentation as each part closed. Extras came last.
+
+**Not done:**
+
+- **The optional AI assistant.** I left it for last and did not build it. My plan was a read-only endpoint, `POST /api/assistant/query`, in two steps: the question becomes a small structured filter that is validated against a schema, and the filter then runs over the real data, so an answer can only contain requests that exist. A deterministic interpreter would come first, with an LLM behind the same interface and a fall-back to the deterministic one whenever its output does not validate. A suggested status change would be returned as a suggestion only, and go through the same confirmation dialog and the same `PATCH` as a manual action.
+- **Android, Windows and Linux** have not been run.
+- **Creating and deleting requests from the app.** The API supports both; the brief asks the app for two screens, list and detail.
+- **Automated tests of the screens.** The app's logic is tested where it is a pure function; the screens were checked by hand in the browser and in the iOS simulator.
+
+## Use of AI
+
+I built this project with Claude Code, Anthropic's coding assistant, and it did most of the typing: the code, the tests and this documentation.
+
+- **How the work went.** A written plan split the project into small steps. For each one I gave the go-ahead, the assistant implemented it, ran the checks, and explained what it had done and why before the next step started.
+- **Who decided what.** The assistant proposed most of the design. The scope, the order of the work and the choices it put to me were my decisions: for example, leaving the optional assistant for last, and requiring Node 22 to 24 rather than installing Core Tools separately.
+- **How it was checked.** Automated tests and type checking on every step, each example in `requests.http` run against the local API, and the app exercised in the browser and in the iOS simulator. Two problems that only show on iOS were found and fixed that way.
+- **Traceability.** Every commit made with the assistant carries a `Co-Authored-By` trailer.
 
 ## Scripts
 
