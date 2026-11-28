@@ -108,12 +108,13 @@ The full reference (fields, validation rules, error codes) is in [apps/api/READM
 npm test
 ```
 
-The tests (Vitest) cover the backend, where the rules live:
+The tests (Vitest) concentrate on the backend, where the rules live:
 
 - **Status transitions**: every combination of two statuses, 25 in total, against a hand-written list of the four allowed ones.
 - **Validation**: required fields, time formats and time zones, check-out later than check-in, and the two shapes of a status change.
 - **Service**: a request's whole life, each kind of refused change (which must leave the data untouched) and the not-found cases.
 - **HTTP handlers**: status codes and response bodies. Handlers are called directly, without starting the Functions host.
+- **App API client**: a response becomes data, and every kind of failure (an API error, no connection, an unexpected answer) becomes one typed error.
 
 ## Assumptions and trade-offs
 

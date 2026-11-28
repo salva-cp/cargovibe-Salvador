@@ -1,86 +1,54 @@
-import { PARKING_STATUSES } from '@cargovibe/shared';
-import { Stack } from 'expo-router';
-import { useEffect, useState } from 'react';
-import { ScrollView, StyleSheet, Text } from 'react-native';
+import type { ParkingRequest } from '@cargovibe/shared';
+import { useQuery } from '@tanstack/react-query';
+import { StyleSheet, Text } from 'react-native';
 
+import { apiRequest } from '@/api/client';
 import { API_BASE_URL } from '@/api/config';
+import { Button } from '@/components/Button';
+import { Screen } from '@/components/Screen';
+import { colors, fontSize } from '@/theme';
 
-type ConnectionState =
-  { kind: 'loading' } | { kind: 'ok'; requestCount: number } | { kind: 'error'; message: string };
-
-// Placeholder screen: proves that the app runs on web and native, resolves
-// the shared package and reaches the local API. The real request list
-// replaces it once the API is complete.
+// Placeholder screen: proves that the base pieces work together (API client,
+// query cache, shared components). The request list replaces it next.
 export default function ConnectionCheckScreen() {
-  const [state, setState] = useState<ConnectionState>({ kind: 'loading' });
-
-  useEffect(() => {
-    let cancelled = false;
-
-    fetch(`${API_BASE_URL}/parking-requests`)
-      .then(async (response) => {
-        if (!response.ok) throw new Error(`HTTP ${response.status}`);
-        const body = (await response.json()) as { data: unknown[] };
-        if (!cancelled) setState({ kind: 'ok', requestCount: body.data.length });
-      })
-      .catch((error: unknown) => {
-        const message = error instanceof Error ? error.message : String(error);
-        if (!cancelled) setState({ kind: 'error', message });
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
+  const { data, error, isPending, isSuccess, isError, isFetching, refetch } = useQuery({
+    queryKey: ['parking-requests'],
+    queryFn: () => apiRequest<ParkingRequest[]>('/parking-requests'),
+  });
 
   return (
-    // On iOS the header is translucent and content is laid out underneath it.
-    // A ScrollView with this prop lets the system add the right top inset.
-    <ScrollView
-      contentInsetAdjustmentBehavior="automatic"
-      style={styles.screen}
-      contentContainerStyle={styles.content}
-    >
-      <Stack.Screen options={{ title: 'Parking requests' }} />
-
+    <Screen>
       <Text style={styles.label}>API</Text>
-      <Text>{API_BASE_URL}</Text>
-      {state.kind === 'loading' && <Text>Connecting…</Text>}
-      {state.kind === 'ok' && (
-        <Text style={styles.ok}>Connected: {state.requestCount} parking requests</Text>
-      )}
-      {state.kind === 'error' && (
-        <Text style={styles.error}>Could not reach the API: {state.message}</Text>
-      )}
+      <Text style={styles.text}>{API_BASE_URL}</Text>
 
-      <Text style={styles.label}>Statuses from @cargovibe/shared</Text>
-      <Text>{PARKING_STATUSES.join(' · ')}</Text>
-    </ScrollView>
+      {isPending && <Text style={styles.text}>Connecting…</Text>}
+      {isSuccess && (
+        <Text style={[styles.text, styles.ok]}>Connected: {data.length} parking requests</Text>
+      )}
+      {isError && <Text style={[styles.text, styles.error]}>{error.message}</Text>}
+
+      <Button label="Check again" onPress={() => refetch()} loading={isFetching} />
+    </Screen>
   );
 }
 
 const styles = StyleSheet.create({
-  screen: {
-    flex: 1,
-    backgroundColor: '#ffffff',
-  },
-  content: {
-    padding: 24,
-    gap: 8,
-  },
   label: {
-    marginTop: 16,
-    fontSize: 12,
+    fontSize: fontSize.sm,
     fontWeight: '600',
-    color: '#6b7280',
+    color: colors.textMuted,
     textTransform: 'uppercase',
   },
+  text: {
+    fontSize: fontSize.md,
+    color: colors.text,
+  },
   ok: {
-    color: '#15803d',
+    color: colors.success,
     fontWeight: '600',
   },
   error: {
-    color: '#b91c1c',
+    color: colors.danger,
     fontWeight: '600',
   },
 });
