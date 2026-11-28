@@ -8,3 +8,8 @@ import { apiRequest } from './client';
 export function fetchParkingRequests(): Promise<ParkingRequest[]> {
   return apiRequest<ParkingRequest[]>('/parking-requests');
 }
+
+export function fetchParkingRequest(id: string): Promise<ParkingRequest> {
+  // The id can come from the address bar of a browser, so it is escaped.
+  return apiRequest<ParkingRequest>(`/parking-requests/${encodeURIComponent(id)}`);
+}
