@@ -25,7 +25,10 @@ const dateTimeFormat = new Intl.DateTimeFormat('en-GB', {
   minute: '2-digit',
 });
 
-/** "Sat 28 Nov, 18:00", in the time zone of the device. */
+/**
+ * "Sat 28 Nov, 18:00", in the time zone of the device. The exact punctuation
+ * depends on the platform.
+ */
 export function formatDateTime(isoDateTime: string): string {
   return dateTimeFormat.format(new Date(isoDateTime));
 }
