@@ -1,4 +1,4 @@
-import type { ParkingRequest } from '@cargovibe/shared';
+import type { ParkingRequest, UpdateParkingRequestStatusInput } from '@cargovibe/shared';
 
 import { apiRequest } from './client';
 
@@ -12,4 +12,15 @@ export function fetchParkingRequests(): Promise<ParkingRequest[]> {
 export function fetchParkingRequest(id: string): Promise<ParkingRequest> {
   // The id can come from the address bar of a browser, so it is escaped.
   return apiRequest<ParkingRequest>(`/parking-requests/${encodeURIComponent(id)}`);
+}
+
+/** Answers with the request as it is after the change. */
+export function updateParkingRequestStatus(
+  id: string,
+  input: UpdateParkingRequestStatusInput,
+): Promise<ParkingRequest> {
+  return apiRequest<ParkingRequest>(`/parking-requests/${encodeURIComponent(id)}/status`, {
+    method: 'PATCH',
+    body: input,
+  });
 }
