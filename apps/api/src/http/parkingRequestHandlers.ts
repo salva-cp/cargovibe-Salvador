@@ -1,7 +1,10 @@
 import type { HttpHandler, HttpRequest } from '@azure/functions';
 
 import type { ParkingRequestService } from '../services/parkingRequestService';
-import { createParkingRequestSchema } from '../validation/parkingRequestSchemas';
+import {
+  createParkingRequestSchema,
+  updateParkingRequestStatusSchema,
+} from '../validation/parkingRequestSchemas';
 import { withErrorHandling } from './errorHandling';
 import { parseJsonBody } from './requestBody';
 import { created, noContent, ok } from './responses';
@@ -26,6 +29,11 @@ export function createParkingRequestHandlers(service: ParkingRequestService) {
     return created(parkingRequest, `${origin}${pathname}/${parkingRequest.id}`);
   };
 
+  const updateStatus: HttpHandler = async (request) => {
+    const input = await parseJsonBody(request, updateParkingRequestStatusSchema);
+    return ok(await service.updateStatus(routeParam(request, 'id'), input));
+  };
+
   const remove: HttpHandler = async (request) => {
     await service.delete(routeParam(request, 'id'));
     return noContent();
@@ -35,6 +43,7 @@ export function createParkingRequestHandlers(service: ParkingRequestService) {
     list: withErrorHandling(list),
     get: withErrorHandling(get),
     create: withErrorHandling(create),
+    updateStatus: withErrorHandling(updateStatus),
     remove: withErrorHandling(remove),
   };
 }

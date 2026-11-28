@@ -29,6 +29,13 @@ app.http('getParkingRequest', {
   handler: handlers.get,
 });
 
+app.http('updateParkingRequestStatus', {
+  methods: ['PATCH'],
+  route: 'parking-requests/{id}/status',
+  authLevel: 'anonymous',
+  handler: handlers.updateStatus,
+});
+
 app.http('deleteParkingRequest', {
   methods: ['DELETE'],
   route: 'parking-requests/{id}',

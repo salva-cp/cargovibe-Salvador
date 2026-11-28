@@ -1,4 +1,9 @@
-import { TRUCK_TYPES, type CreateParkingRequestInput } from '@cargovibe/shared';
+import {
+  PARKING_STATUSES,
+  TRUCK_TYPES,
+  type CreateParkingRequestInput,
+  type UpdateParkingRequestStatusInput,
+} from '@cargovibe/shared';
 import { z } from 'zod';
 
 // Messages are written to read well right after the field name:
@@ -58,3 +63,28 @@ export const createParkingRequestSchema: z.ZodType<CreateParkingRequestInput> = 
     path: ['requestedUntil'],
     error: 'must be later than requestedFrom',
   });
+
+/**
+ * Body of "update the status of a parking request".
+ *
+ * The two accepted shapes mirror the shared type: approving must carry the
+ * parking spot, and no other status change may carry one.
+ *
+ * This only checks that the body is well formed. Whether the change is
+ * allowed from the request's current status depends on stored data, so that
+ * rule lives in the service.
+ */
+export const updateParkingRequestStatusSchema: z.ZodType<UpdateParkingRequestStatusInput> =
+  z.discriminatedUnion(
+    'status',
+    [
+      z.strictObject({ status: z.literal('approved'), parkingSpotId: requiredText(20) }),
+      z.strictObject({ status: z.enum(PARKING_STATUSES).exclude(['approved']) }),
+    ],
+    {
+      error: (issue) =>
+        issue.code === 'invalid_union'
+          ? `must be one of: ${PARKING_STATUSES.join(', ')}`
+          : 'must be a JSON object',
+    },
+  );

@@ -1,4 +1,9 @@
-import type { ApiErrorCode, ApiFieldError } from '@cargovibe/shared';
+import {
+  getAllowedTransitions,
+  type ApiErrorCode,
+  type ApiFieldError,
+  type ParkingStatus,
+} from '@cargovibe/shared';
 
 /**
  * An error the API knows how to explain to the client. The service throws
@@ -31,4 +36,18 @@ export class NotFoundError extends AppError {
 
 export class ValidationError extends AppError {
   readonly code = 'VALIDATION_ERROR';
+}
+
+export class InvalidStatusTransitionError extends AppError {
+  readonly code = 'INVALID_STATUS_TRANSITION';
+
+  constructor(from: ParkingStatus, to: ParkingStatus) {
+    const allowed = getAllowedTransitions(from);
+    const hint =
+      allowed.length > 0
+        ? `From '${from}' it can only change to: ${allowed.join(', ')}.`
+        : `'${from}' is a final status.`;
+
+    super(`Cannot change the status from '${from}' to '${to}'. ${hint}`);
+  }
 }

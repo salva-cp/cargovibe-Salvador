@@ -1,8 +1,13 @@
 import { randomUUID } from 'node:crypto';
 
-import type { CreateParkingRequestInput, ParkingRequest } from '@cargovibe/shared';
+import {
+  canTransition,
+  type CreateParkingRequestInput,
+  type ParkingRequest,
+  type UpdateParkingRequestStatusInput,
+} from '@cargovibe/shared';
 
-import { NotFoundError } from '../errors';
+import { InvalidStatusTransitionError, NotFoundError } from '../errors';
 import type { ParkingRequestRepository } from '../repositories/parkingRequestRepository';
 
 /**
@@ -42,6 +47,30 @@ export class ParkingRequestService {
     };
     await this.repository.save(request);
     return request;
+  }
+
+  /**
+   * Moves a request to another status.
+   *
+   * The shared transition map decides whether the change is allowed from the
+   * request's current status. A change that is not allowed throws
+   * InvalidStatusTransitionError and leaves the stored request untouched.
+   */
+  async updateStatus(id: string, input: UpdateParkingRequestStatusInput): Promise<ParkingRequest> {
+    const request = await this.get(id);
+
+    if (!canTransition(request.status, input.status)) {
+      throw new InvalidStatusTransitionError(request.status, input.status);
+    }
+
+    const updated: ParkingRequest = { ...request, status: input.status };
+    if (input.status === 'approved') {
+      // Approving is the moment the spot is assigned; later changes keep it.
+      updated.parkingSpotId = input.parkingSpotId;
+    }
+
+    await this.repository.save(updated);
+    return updated;
   }
 
   /**
