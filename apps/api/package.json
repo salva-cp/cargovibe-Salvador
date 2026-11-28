@@ -6,6 +6,7 @@
   "main": "dist/functions/*.js",
   "scripts": {
     "build": "tsc -b",
+    "typecheck": "tsc -p test",
     "predev": "node scripts/ensure-local-settings.mjs",
     "dev": "tsc-watch -b --noClear --onSuccess \"func start\""
   },
