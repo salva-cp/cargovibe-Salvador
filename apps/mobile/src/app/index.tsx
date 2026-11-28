@@ -1,54 +1,81 @@
-import type { ParkingRequest } from '@cargovibe/shared';
-import { useQuery } from '@tanstack/react-query';
-import { StyleSheet, Text } from 'react-native';
+import { FlatList, StyleSheet, Text, View } from 'react-native';
 
-import { apiRequest } from '@/api/client';
-import { API_BASE_URL } from '@/api/config';
 import { Button } from '@/components/Button';
-import { Screen } from '@/components/Screen';
-import { colors, fontSize } from '@/theme';
+import { RequestCard } from '@/components/RequestCard';
+import { screenStyles } from '@/components/Screen';
+import { ScreenMessage } from '@/components/ScreenMessage';
+import { useParkingRequests } from '@/hooks/useParkingRequests';
+import { colors, fontSize, spacing } from '@/theme';
 
-// Placeholder screen: proves that the base pieces work together (API client,
-// query cache, shared components). The request list replaces it next.
-export default function ConnectionCheckScreen() {
-  const { data, error, isPending, isSuccess, isError, isFetching, refetch } = useQuery({
-    queryKey: ['parking-requests'],
-    queryFn: () => apiRequest<ParkingRequest[]>('/parking-requests'),
-  });
+export default function ParkingRequestListScreen() {
+  const { data, error, isPending, isSuccess, isError, isFetching, refetch } = useParkingRequests();
+
+  // Nothing to show yet: the first load, or a new attempt after a failure.
+  const isLoading = isPending || (isError && isFetching);
+  // New data is on its way while the current list stays on screen.
+  const isRefreshing = isSuccess && isFetching;
+
+  function renderEmptyState() {
+    if (isLoading) {
+      return <ScreenMessage loading title="Loading requests…" />;
+    }
+    if (isError) {
+      return (
+        <ScreenMessage
+          title="Could not load the requests"
+          message={error.message}
+          action={{ label: 'Retry', onPress: () => refetch() }}
+        />
+      );
+    }
+    return <ScreenMessage title="No parking requests" message="New requests will appear here." />;
+  }
 
   return (
-    <Screen>
-      <Text style={styles.label}>API</Text>
-      <Text style={styles.text}>{API_BASE_URL}</Text>
-
-      {isPending && <Text style={styles.text}>Connecting…</Text>}
-      {isSuccess && (
-        <Text style={[styles.text, styles.ok]}>Connected: {data.length} parking requests</Text>
-      )}
-      {isError && <Text style={[styles.text, styles.error]}>{error.message}</Text>}
-
-      <Button label="Check again" onPress={() => refetch()} loading={isFetching} />
-    </Screen>
+    // A FlatList only renders the rows that are on screen. The loading, error
+    // and empty messages are its "empty" content, so pulling down to refresh
+    // works in every state.
+    <FlatList
+      contentInsetAdjustmentBehavior="automatic"
+      style={screenStyles.screen}
+      contentContainerStyle={screenStyles.content}
+      // After a failed refresh the old list is hidden: better an error than
+      // statuses that may be out of date.
+      data={isSuccess ? data : []}
+      keyExtractor={(request) => request.id}
+      renderItem={({ item }) => <RequestCard request={item} />}
+      refreshing={isRefreshing}
+      onRefresh={() => refetch()}
+      ListHeaderComponent={
+        isSuccess ? (
+          <View style={styles.header}>
+            <Text style={styles.count}>
+              {data.length} {data.length === 1 ? 'request' : 'requests'}
+            </Text>
+            {/* Pull-to-refresh does not exist in a desktop browser. */}
+            <Button
+              label="Refresh"
+              variant="secondary"
+              onPress={() => refetch()}
+              loading={isRefreshing}
+            />
+          </View>
+        ) : undefined
+      }
+      ListEmptyComponent={renderEmptyState()}
+    />
   );
 }
 
 const styles = StyleSheet.create({
-  label: {
-    fontSize: fontSize.sm,
-    fontWeight: '600',
-    color: colors.textMuted,
-    textTransform: 'uppercase',
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: spacing.md,
   },
-  text: {
+  count: {
     fontSize: fontSize.md,
-    color: colors.text,
-  },
-  ok: {
-    color: colors.success,
-    fontWeight: '600',
-  },
-  error: {
-    color: colors.danger,
-    fontWeight: '600',
+    color: colors.textMuted,
   },
 });

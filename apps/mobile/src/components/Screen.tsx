@@ -16,15 +16,17 @@ export function Screen({ children }: ScreenProps) {
   return (
     <ScrollView
       contentInsetAdjustmentBehavior="automatic"
-      style={styles.screen}
-      contentContainerStyle={styles.content}
+      style={screenStyles.screen}
+      contentContainerStyle={screenStyles.content}
     >
       {children}
     </ScrollView>
   );
 }
 
-const styles = StyleSheet.create({
+// Exported for the request list, which scrolls with a FlatList instead of this
+// ScrollView and must look the same.
+export const screenStyles = StyleSheet.create({
   screen: {
     flex: 1,
     backgroundColor: colors.background,

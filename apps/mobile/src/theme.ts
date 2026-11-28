@@ -1,3 +1,5 @@
+import type { ParkingStatus } from '@cargovibe/shared';
+
 // Design tokens: the app's colours, spacing and type sizes, named once.
 // Components import these instead of writing raw values, so a change to the
 // look is made here and nowhere else.
@@ -13,10 +15,21 @@ export const colors = {
   textMuted: '#475569',
   primary: '#1d4ed8',
   danger: '#b91c1c',
-  success: '#15803d',
   /** Text on top of `primary` and `danger`. */
   onColor: '#ffffff',
 } as const;
+
+/**
+ * Badge colours for each status. Being a Record over ParkingStatus, a status
+ * added to the shared package does not compile until it gets colours here.
+ */
+export const statusColors: Record<ParkingStatus, { background: string; text: string }> = {
+  pending: { background: '#fef3c7', text: '#92400e' },
+  approved: { background: '#dbeafe', text: '#1e40af' },
+  checked_in: { background: '#dcfce7', text: '#166534' },
+  checked_out: { background: '#e2e8f0', text: '#334155' },
+  rejected: { background: '#fee2e2', text: '#991b1b' },
+};
 
 export const spacing = {
   xs: 4,
@@ -24,13 +37,16 @@ export const spacing = {
   md: 12,
   lg: 16,
   xl: 24,
+  xxl: 40,
 } as const;
 
 export const radius = {
   md: 10,
+  pill: 999,
 } as const;
 
 export const fontSize = {
   sm: 13,
   md: 16,
+  lg: 18,
 } as const;

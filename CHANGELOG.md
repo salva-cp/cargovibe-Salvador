@@ -8,5 +8,6 @@ What changes for the people using the project, newest first. Version numbers fol
 - A request's status follows its life cycle: pending, then approved or rejected, then checked in, then checked out. Any other change is refused with an explanation of what is allowed.
 - Approving a request requires the parking spot it gets.
 - Invalid data is rejected with a message that names each field that is wrong.
-- The app starts in the browser and on iOS, and shows whether it can reach the local API.
+- The app lists every parking request with its driver, truck, time window and status, and the list can be refreshed.
+- While the list loads, when there is nothing to list and when loading fails, the app says so. After a failure it offers to retry.
 - The API starts locally with a single command.
