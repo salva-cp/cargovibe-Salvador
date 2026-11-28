@@ -162,6 +162,125 @@ describe('POST /parking-requests', () => {
   });
 });
 
+describe('PATCH /parking-requests/{id}/status', () => {
+  function patchStatus(
+    handlers: ReturnType<typeof createHandlers>,
+    id: string,
+    body: Record<string, unknown>,
+  ) {
+    return handlers.updateStatus(
+      testRequest({ method: 'PATCH', params: { id }, body }),
+      testContext(),
+    );
+  }
+
+  it('responds 200 with the updated request when the change is allowed', async () => {
+    const handlers = createHandlers([aParkingRequest({ id: 'parking_1', status: 'pending' })]);
+
+    const response = await patchStatus(handlers, 'parking_1', {
+      status: 'approved',
+      parkingSpotId: 'A-12',
+    });
+
+    expect(response).toMatchObject({
+      status: 200,
+      jsonBody: { data: { id: 'parking_1', status: 'approved', parkingSpotId: 'A-12' } },
+    });
+  });
+
+  it('responds 409 when the change is not allowed from the current status', async () => {
+    const handlers = createHandlers([aParkingRequest({ id: 'parking_1', status: 'pending' })]);
+
+    const response = await patchStatus(handlers, 'parking_1', { status: 'checked_out' });
+
+    expect(response).toEqual({
+      status: 409,
+      jsonBody: {
+        error: {
+          code: 'INVALID_STATUS_TRANSITION',
+          message:
+            "Cannot change the status from 'pending' to 'checked_out'. " +
+            "From 'pending' it can only change to: approved, rejected.",
+        },
+      },
+    });
+  });
+
+  it('responds 409 to any change once the request is in a final status', async () => {
+    const handlers = createHandlers([aParkingRequest({ id: 'parking_1', status: 'checked_out' })]);
+
+    const response = await patchStatus(handlers, 'parking_1', {
+      status: 'approved',
+      parkingSpotId: 'A-12',
+    });
+
+    expect(response).toMatchObject({
+      status: 409,
+      jsonBody: { error: { code: 'INVALID_STATUS_TRANSITION' } },
+    });
+  });
+
+  it('responds 400 when approving without a parking spot', async () => {
+    const handlers = createHandlers([aParkingRequest({ id: 'parking_1', status: 'pending' })]);
+
+    const response = await patchStatus(handlers, 'parking_1', { status: 'approved' });
+
+    expect(response).toMatchObject({
+      status: 400,
+      jsonBody: {
+        error: {
+          code: 'VALIDATION_ERROR',
+          details: [{ field: 'parkingSpotId', message: 'is required' }],
+        },
+      },
+    });
+  });
+
+  it('responds 400 when a parking spot is sent with any other status change', async () => {
+    const handlers = createHandlers([aParkingRequest({ id: 'parking_1', status: 'pending' })]);
+
+    const response = await patchStatus(handlers, 'parking_1', {
+      status: 'rejected',
+      parkingSpotId: 'A-12',
+    });
+
+    expect(response).toMatchObject({
+      status: 400,
+      jsonBody: {
+        error: { details: [{ field: 'parkingSpotId', message: 'is not an accepted field' }] },
+      },
+    });
+  });
+
+  it('responds 400 for a status that does not exist', async () => {
+    const handlers = createHandlers([aParkingRequest({ id: 'parking_1', status: 'pending' })]);
+
+    const response = await patchStatus(handlers, 'parking_1', { status: 'flying' });
+
+    expect(response).toMatchObject({
+      status: 400,
+      jsonBody: {
+        error: {
+          details: [
+            {
+              field: 'status',
+              message: 'must be one of: pending, approved, rejected, checked_in, checked_out',
+            },
+          ],
+        },
+      },
+    });
+  });
+
+  it('responds 404 when the id is unknown', async () => {
+    const response = await patchStatus(createHandlers(), 'parking_missing', {
+      status: 'rejected',
+    });
+
+    expect(response).toMatchObject({ status: 404, jsonBody: { error: { code: 'NOT_FOUND' } } });
+  });
+});
+
 describe('DELETE /parking-requests/{id}', () => {
   it('responds 204, and the request is gone afterwards', async () => {
     const handlers = createHandlers([aParkingRequest({ id: 'parking_1' })]);

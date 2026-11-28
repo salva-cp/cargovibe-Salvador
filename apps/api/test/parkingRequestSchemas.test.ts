@@ -1,6 +1,10 @@
 import { describe, expect, it } from 'vitest';
+import type { z } from 'zod';
 
-import { createParkingRequestSchema } from '../src/validation/parkingRequestSchemas';
+import {
+  createParkingRequestSchema,
+  updateParkingRequestStatusSchema,
+} from '../src/validation/parkingRequestSchemas';
 
 const validBody = {
   driverName: 'Ada Lovelace',
@@ -10,12 +14,15 @@ const validBody = {
   requestedUntil: '2026-12-02T06:00:00Z',
 };
 
-/** The problems found in a body, as "field message" lines. Empty when it is valid. */
-function problems(body: unknown): string[] {
-  const result = createParkingRequestSchema.safeParse(body);
+/** The problems a schema finds in a body, as "field message" lines. Empty when it is valid. */
+function problemsFor(schema: z.ZodType, body: unknown): string[] {
+  const result = schema.safeParse(body);
   if (result.success) return [];
   return result.error.issues.map((issue) => `${issue.path.join('.')} ${issue.message}`);
 }
+
+const problems = (body: unknown) => problemsFor(createParkingRequestSchema, body);
+const statusProblems = (body: unknown) => problemsFor(updateParkingRequestStatusSchema, body);
 
 describe('createParkingRequestSchema', () => {
   it('accepts a complete request, with or without a note', () => {
@@ -80,5 +87,40 @@ describe('createParkingRequestSchema', () => {
     };
 
     expect(problems(body)).toEqual(['requestedUntil must be later than requestedFrom']);
+  });
+});
+
+describe('updateParkingRequestStatusSchema', () => {
+  it('accepts approving when a parking spot comes with it', () => {
+    const result = updateParkingRequestStatusSchema.parse({
+      status: 'approved',
+      parkingSpotId: ' A-12 ',
+    });
+
+    expect(result).toEqual({ status: 'approved', parkingSpotId: 'A-12' });
+  });
+
+  it('requires the parking spot when approving', () => {
+    expect(statusProblems({ status: 'approved' })).toEqual(['parkingSpotId is required']);
+    expect(statusProblems({ status: 'approved', parkingSpotId: '  ' })).toEqual([
+      'parkingSpotId must not be empty',
+    ]);
+  });
+
+  it.each(['pending', 'rejected', 'checked_in', 'checked_out'])(
+    'accepts %s as a well-formed target on its own',
+    (status) => {
+      expect(statusProblems({ status })).toEqual([]);
+    },
+  );
+
+  it('does not accept a parking spot with any other status change', () => {
+    expect(statusProblems({ status: 'rejected', parkingSpotId: 'A-12' })).toHaveLength(1);
+  });
+
+  it.each([[{ status: 'flying' }], [{}]])('rejects a missing or unknown status: %j', (body) => {
+    expect(statusProblems(body)).toEqual([
+      'status must be one of: pending, approved, rejected, checked_in, checked_out',
+    ]);
   });
 });

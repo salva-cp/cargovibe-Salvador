@@ -1,7 +1,7 @@
 import type { ParkingRequest } from '@cargovibe/shared';
 import { describe, expect, it } from 'vitest';
 
-import { NotFoundError } from '../src/errors';
+import { InvalidStatusTransitionError, NotFoundError } from '../src/errors';
 import { InMemoryParkingRequestRepository } from '../src/repositories/inMemoryParkingRequestRepository';
 import { ParkingRequestService } from '../src/services/parkingRequestService';
 import { aParkingRequest } from './fixtures';
@@ -78,6 +78,76 @@ describe('ParkingRequestService.create', () => {
     const second = await service.create(input);
 
     expect(second.id).not.toBe(first.id);
+  });
+});
+
+describe('ParkingRequestService.updateStatus', () => {
+  it('takes a request through its whole life: approved, checked in, checked out', async () => {
+    const service = createService([aParkingRequest({ id: 'parking_1', status: 'pending' })]);
+
+    const approved = await service.updateStatus('parking_1', {
+      status: 'approved',
+      parkingSpotId: 'A-12',
+    });
+    const checkedIn = await service.updateStatus('parking_1', { status: 'checked_in' });
+    const checkedOut = await service.updateStatus('parking_1', { status: 'checked_out' });
+
+    expect(approved).toMatchObject({ status: 'approved', parkingSpotId: 'A-12' });
+    expect(checkedIn).toMatchObject({ status: 'checked_in', parkingSpotId: 'A-12' });
+    expect(checkedOut).toMatchObject({ status: 'checked_out', parkingSpotId: 'A-12' });
+    expect(await service.get('parking_1')).toEqual(checkedOut);
+  });
+
+  it('rejects a pending request without assigning a parking spot', async () => {
+    const service = createService([aParkingRequest({ id: 'parking_1', status: 'pending' })]);
+
+    const rejected = await service.updateStatus('parking_1', { status: 'rejected' });
+
+    expect(rejected.status).toBe('rejected');
+    expect(rejected.parkingSpotId).toBeUndefined();
+  });
+
+  it.each([
+    ['skipping a step', 'pending', { status: 'checked_in' }],
+    ['going back', 'approved', { status: 'pending' }],
+    ['staying in the same status', 'checked_in', { status: 'checked_in' }],
+    [
+      'leaving the final status rejected',
+      'rejected',
+      { status: 'approved', parkingSpotId: 'A-12' },
+    ],
+    ['leaving the final status checked_out', 'checked_out', { status: 'checked_in' }],
+  ] as const)('refuses %s and leaves the request as it was', async (_label, current, change) => {
+    const original = aParkingRequest({ id: 'parking_1', status: current });
+    const service = createService([original]);
+
+    await expect(service.updateStatus('parking_1', change)).rejects.toBeInstanceOf(
+      InvalidStatusTransitionError,
+    );
+    expect(await service.get('parking_1')).toEqual(original);
+  });
+
+  it('explains what is allowed when it refuses a change', async () => {
+    const service = createService([aParkingRequest({ id: 'parking_1', status: 'pending' })]);
+
+    await expect(service.updateStatus('parking_1', { status: 'checked_out' })).rejects.toThrow(
+      "Cannot change the status from 'pending' to 'checked_out'. " +
+        "From 'pending' it can only change to: approved, rejected.",
+    );
+  });
+
+  it('says so when the request is already in a final status', async () => {
+    const service = createService([aParkingRequest({ id: 'parking_1', status: 'rejected' })]);
+
+    await expect(service.updateStatus('parking_1', { status: 'checked_in' })).rejects.toThrow(
+      "Cannot change the status from 'rejected' to 'checked_in'. 'rejected' is a final status.",
+    );
+  });
+
+  it('throws NotFoundError when no request has that id', async () => {
+    await expect(
+      createService().updateStatus('parking_missing', { status: 'rejected' }),
+    ).rejects.toBeInstanceOf(NotFoundError);
   });
 });
 
