@@ -25,7 +25,7 @@ HTTP API built with Azure Functions (Node.js, v4 programming model). Start it wi
 | `requestedFrom`  | string                       | Required. ISO 8601 with a time zone, stored in UTC |
 | `requestedUntil` | string                       | Required. Must be later than `requestedFrom`       |
 | `status`         | see below                    | Set by the server, starts as `pending`             |
-| `parkingSpotId`  | string                       | Optional. Assigned when the request is approved    |
+| `parkingSpotId`  | string                       | Optional. Assigned on approval, 1 to 20 characters |
 | `note`           | string                       | Optional, up to 500 characters                     |
 
 ## Status transitions
