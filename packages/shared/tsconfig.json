@@ -1,0 +1,9 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    // Source lives in src/, compiled JavaScript and type declarations go to dist/.
+    "rootDir": "src",
+    "outDir": "dist"
+  },
+  "include": ["src"]
+}
