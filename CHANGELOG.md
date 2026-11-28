@@ -9,6 +9,8 @@ What changes for the people using the project, newest first. Version numbers fol
 - Approving a request requires the parking spot it gets.
 - Invalid data is rejected with a message that names each field that is wrong.
 - The app lists every parking request with its driver, truck, time window and status, and the list can be refreshed.
+- The list can be filtered by status.
+- On a wide window the list and the detail are laid out in two columns, and on a phone in one. On a large monitor the content stays centred instead of stretching.
 - Pressing a request opens its detail: every field, with the status highlighted.
 - From the detail, a request can be approved (the app asks for the parking spot), rejected, checked in and checked out. Only the changes its current status allows are offered.
 - Rejecting and checking out ask for confirmation first, because they cannot be undone.

@@ -6,7 +6,7 @@ A small full-stack prototype for managing truck parking requests, built as a cas
 - **Mobile app**: Expo (TypeScript, Expo Router) for iOS, Android and the web.
 - **Shared package**: domain types and rules used by both.
 
-> **Status: work in progress.** The API is complete and tested, and the app covers the whole flow: list, detail and status changes. A responsive layout pass and a status filter are next, and this README grows with each step.
+> **Status: work in progress.** The API is complete and tested, and the app covers the whole flow: a filterable list, the detail and the status changes, on phone and desktop widths. The final check on the iOS simulator and the app section of this README are next.
 
 ## Requirements
 
